@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:velo_toulose/core/constant/app_color.dart';
 import 'package:velo_toulose/core/constant/app_text_style.dart';
-import 'package:velo_toulose/core/enum/payment_type.dart';
-import 'package:velo_toulose/core/utils/id_generator.dart';
 import 'package:velo_toulose/core/widgets/botton.dart';
 import 'package:velo_toulose/features/auth/viewmodel/auth_view_model.dart';
 import 'package:velo_toulose/features/booking/view/booking_success_screen.dart';
@@ -14,9 +12,8 @@ import 'package:velo_toulose/features/notification/viewmodel/notification_view_m
 import 'package:velo_toulose/features/profile/widgets/pass_card.dart';
 import 'package:velo_toulose/features/ride/viewmodel/ride_view_model.dart';
 import 'package:velo_toulose/models/pass.dart';
-import 'package:velo_toulose/models/payment.dart';
+import 'package:velo_toulose/models/ride.dart';
 import 'package:velo_toulose/models/station.dart';
-import 'package:velo_toulose/repositories/abstract/payment_repository.dart';
 
 enum PaymentMethodOption { payAsYouGo, selectPass }
 
@@ -40,7 +37,8 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   PaymentMethodOption _selected = PaymentMethodOption.payAsYouGo;
   Pass? _selectedPass;
 
-  static const double unlockFee = 2.50;
+  // Display only: the server decides what is actually charged.
+  static const double unlockFee = Ride.unlockFee;
 
   double get totalPrice => _selectedPass != null ? 0.0 : unlockFee;
   String get priceLabel =>
@@ -65,32 +63,29 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
 Future<void> _confirmBooking(Pass? activePass) async {
     final usedPass = activePass ?? _selectedPass;
     final authVm = context.read<AuthViewModel>();
-    final payRepo = context.read<PaymentRepository>();
     final notiVm = context.read<NotificationViewModel>();
     final rideVm = context.read<RideViewModel>();
 
     final userId = authVm.currentUser!.userId;
 
+    // The server takes the bike and charges the unlock fee if there is no pass.
     await rideVm.startRide(
       userId: userId,
       bikeId: widget.bikeId,
       startStationId: widget.station.stationId,
     );
 
-    if (usedPass == null) {
-      final payment = Payment(
-        paymentId: IdGenerator.payment(),
-        userId: userId,
-        type: PaymentType.unlockFee,
-        amount: 2.50,
-        createdAt: DateTime.now(),
-        rideId: rideVm.activeRide?.rideId,
+    if (!mounted) return;
+    if (rideVm.activeRide == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(rideVm.error ?? 'Could not start the ride')),
       );
-      await payRepo.savePayment(payment);
-      notiVm.addPaymentReceipt(payment); 
+      return;
     }
 
-    if (!context.mounted) return;
+    await notiVm.loadNotifications(userId); // shows the unlock-fee receipt
+
+    if (!mounted) return;
 
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -177,7 +172,7 @@ Future<void> _confirmBooking(Pass? activePass) async {
                 _PaymentOptionTile(
                   icon: Icons.card_membership,
                   title: 'Select a Pass',
-                  subtitle: 'Rides with a daily, weekly, or annual pass.',
+                  subtitle: 'Rides with a daily, monthly, or annual pass.',
                   isSelected: _selected == PaymentMethodOption.selectPass,
                   onTap: _goToPassSelection,
                 ),

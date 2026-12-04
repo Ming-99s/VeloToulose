@@ -20,7 +20,7 @@ class PaymentDto {
       userId: json[userIdKey] as String,
       type: PaymentType.fromString(json[typeKey] as String),
       amount: (json[amountKey] as num).toDouble(),
-      createdAt: DateTime.parse(json[createdAtKey] as String),
+      createdAt: DateTime.parse(json[createdAtKey] as String).toLocal(),
       rideId: json[rideIdKey] as String?,
       passId: json[passIdKey] as String?,
     );

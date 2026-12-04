@@ -10,4 +10,5 @@ abstract class UserRepository {
   );
   Future<User?> getUserById(String id);
   Future<void> updateUser(User user);
+  Future<void> logout();
 }

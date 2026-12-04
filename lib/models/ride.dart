@@ -7,7 +7,15 @@ class Ride {
   final DateTime startTime;
   final DateTime? endTime; // null = ride still in progress
 
-  static const int freeMinutes = 30; // 3 seconds free for demo
+  /// True if the unlock fee was waived because the user had a valid pass.
+  final bool hadPassAtStart;
+
+  /// Total cost as calculated by the server. Null for rides from the offline mock.
+  final double? serverCost;
+
+  static const int freeMinutes = 30;
+  static const double unlockFee = 2.50;
+  static const double overtimeRatePerMinute = 0.05;
 
   const Ride({
     required this.rideId,
@@ -17,6 +25,8 @@ class Ride {
     this.endStationId,
     required this.startTime,
     this.endTime,
+    this.hadPassAtStart = false,
+    this.serverCost,
   });
 
   // Derived — duration in minute
@@ -27,24 +37,21 @@ class Ride {
 
   bool isOvertime() => duration > freeMinutes;
 
-  // Derived — computed, never stored
-  double get cost => calculateCost();
+  int get overtimeMinutes => isOvertime() ? duration - freeMinutes : 0;
 
-double calculateCost({bool hasPass = false}) {
-    const double unlockFee = 2.50;
-    const double overtimeRatePerMinute = 0.05;
-    const int freeMinutes = 30;
+  // Overtime charge only (€0.05/min after 30 min). Applies with or without a pass.
+  double get overtimeCost => calculateCost(hasPass: true);
 
+  /// What the ride costs in total: the server's figure when there is one.
+  double get totalCost => serverCost ?? calculateCost(hasPass: hadPassAtStart);
+
+  /// Local version of the server's pricing, used by the offline mock and for
+  /// the live timer display.
+  double calculateCost({bool hasPass = false}) {
     double total = hasPass ? 0.0 : unlockFee;
-
-    if (duration > freeMinutes) {
-      final overtimeMinutes = duration - freeMinutes;
-      total += overtimeMinutes * overtimeRatePerMinute;
-    }
-
-    return total;
+    total += overtimeMinutes * overtimeRatePerMinute;
+    return (total * 100).roundToDouble() / 100;
   }
-
 
   bool get isInProgress => endTime == null;
 
@@ -56,6 +63,8 @@ double calculateCost({bool hasPass = false}) {
     String? endStationId,
     DateTime? startTime,
     DateTime? endTime,
+    bool? hadPassAtStart,
+    double? serverCost,
   }) {
     return Ride(
       rideId: rideId ?? this.rideId,
@@ -65,6 +74,8 @@ double calculateCost({bool hasPass = false}) {
       endStationId: endStationId ?? this.endStationId,
       startTime: startTime ?? this.startTime,
       endTime: endTime ?? this.endTime,
+      hadPassAtStart: hadPassAtStart ?? this.hadPassAtStart,
+      serverCost: serverCost ?? this.serverCost,
     );
   }
 }

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
 import 'package:velo_toulose/features/auth/viewmodel/auth_view_model.dart';
+import 'package:velo_toulose/features/notification/viewmodel/notification_view_model.dart';
 import 'package:velo_toulose/features/onBoarding/view/on-boarding_screen.dart';
+import 'package:velo_toulose/features/ride/viewmodel/ride_view_model.dart';
 import 'package:velo_toulose/main_common.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -22,10 +24,14 @@ class _SplashScreenState extends State<SplashScreen>
   late AnimationController _circleFadeController;
   late Animation<double> _circleRadiusAnimation;
   late Animation<double> _circleFadeAnimation;
+  late final Future<void> _sessionRestore;
 
   @override
   void initState() {
     super.initState();
+
+    // restore the previous login while the logo animation plays
+    _sessionRestore = _restoreSession();
 
     _lottieController = AnimationController(vsync: this);
 
@@ -44,8 +50,27 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
+  // Same user-specific loading as after login in AuthScreen.
+  Future<void> _restoreSession() async {
+    final auth = context.read<AuthViewModel>();
+    final notifications = context.read<NotificationViewModel>();
+    final rides = context.read<RideViewModel>();
+
+    // Never let a network problem keep the app stuck on the splash screen.
+    try {
+      await auth.restoreSession();
+      if (!auth.isLoggedIn) return;
+      final uid = auth.currentUser!.userId;
+      await notifications.loadNotifications(uid);
+      await rides.checkActiveRide(uid);
+    } catch (e) {
+      debugPrint('Session restore failed: $e');
+    }
+  }
+
   Future<void> _startCircleAnimation() async {
-    // final auth = context.read<AuthViewModel>();
+    // finish loading the session before leaving the splash
+    await _sessionRestore;
     await _circleScaleController.forward();
     await _circleFadeController.forward();
 

@@ -23,7 +23,7 @@ class NotificationDto {
       userId: json[userIdKey] as String,
       type: NotificationType.fromString(json[typeKey] as String),
       message: json[messageKey] as String,
-      sentAt: DateTime.parse(json[sentAtKey] as String),
+      sentAt: DateTime.parse(json[sentAtKey] as String).toLocal(),
       isRead: json[isReadKey] as bool,
       rideId: json[rideIdKey] as String?,
       paymentId: json[paymentIdKey] as String?,

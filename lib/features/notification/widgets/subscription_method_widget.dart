@@ -22,7 +22,7 @@ class SubscriptionMethodWidget extends StatelessWidget {
     final duration = ride.duration;
     final isOvertime = ride.isOvertime();
     final overtimeMinutes = isOvertime ? duration - freeMinutes : 0;
-    final cost = ride.calculateCost(hasPass: hasPass);
+    final cost = ride.totalCost; // the server's figure when available
 
     return Container(
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),

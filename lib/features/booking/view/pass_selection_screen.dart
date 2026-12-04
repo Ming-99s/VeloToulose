@@ -38,8 +38,13 @@ class PassView extends StatelessWidget {
           style: AppTextStyle.cardTitle.copyWith(fontSize: 18),
         ),
       ),
-      // no loading state — plans are static, no async needed
-      body: SafeArea(
+      body: passVm.plans.isEmpty
+          ? _PlansStatus(
+              isLoading: passVm.isLoading,
+              error: passVm.error,
+              onRetry: passVm.loadPlans,
+            )
+          : SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
@@ -83,16 +88,25 @@ class PassView extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 24),
                 child: AppButton(
-                  label: 'Upgrade Plan',
+                  label: passVm.isPurchasing ? 'Processing…' : 'Upgrade Plan',
                   isprimaryColor: true,
                  onPressed: () async {
+                    if (passVm.isPurchasing) return;
                     final userId = authVm.currentUser!.userId;
 
-                    final pass = await passVm
-                        .purchaseSelectedPass(userId); 
+                    // The server sets the price and dates and records the payment.
+                    final pass = await passVm.purchaseSelectedPass(userId);
+                    if (!context.mounted) return;
+                    if (pass == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(passVm.error ?? 'Could not buy the pass')),
+                      );
+                      return;
+                    }
 
                     await userPassVm.activatePass(pass);
-                    notiVm.addPassPurchase(pass, userId);
+                    await notiVm.loadNotifications(userId);
+                    if (!context.mounted) return;
 
                     if (bikeId != null && station != null) {
                       Navigator.of(context).pop(pass);
@@ -104,6 +118,39 @@ class PassView extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown while the plans load from the server, or if loading failed.
+class _PlansStatus extends StatelessWidget {
+  final bool isLoading;
+  final String? error;
+  final VoidCallback onRetry;
+
+  const _PlansStatus({
+    required this.isLoading,
+    required this.error,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading || error == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(error!, textAlign: TextAlign.center, style: AppTextStyle.subheading),
+            const SizedBox(height: 16),
+            AppButton(label: 'Try again', isprimaryColor: true, onPressed: onRetry),
+          ],
         ),
       ),
     );

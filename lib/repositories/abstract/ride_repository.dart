@@ -1,5 +1,7 @@
 import 'package:velo_toulose/models/ride.dart';
 
+/// Starting a ride charges the unlock fee and ending it charges overtime.
+/// Both are done by the server (or the mock), never by the app.
 abstract class RideRepository {
   Future<Ride> startRide({
     required String userId,

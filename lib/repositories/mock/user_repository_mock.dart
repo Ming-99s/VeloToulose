@@ -27,11 +27,14 @@ class UserRepositoryMock implements UserRepository {
     });
   }
 
+
+
   @override
   Future<User> login(String email, String password) async {
     await Future.delayed(const Duration(milliseconds: 800));
     final user = _users.where((u) => u.email == email).firstOrNull;
     if (user == null) throw Exception('No account found with this email');
+    if (user.password != password) throw Exception('Incorrect password');
     return user;
   }
 
@@ -70,4 +73,7 @@ class UserRepositoryMock implements UserRepository {
     await Future.delayed(const Duration(milliseconds: 300));
     if (_box.containsKey(user.userId)) await _saveUser(user);
   }
+
+  @override
+  Future<void> logout() async {}
 }

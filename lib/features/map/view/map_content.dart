@@ -91,11 +91,12 @@ void _goToSearch() {
           ),
           children: [
             TileLayer(
-              urlTemplate:
-                  'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-              subdomains: const ['a', 'b', 'c'],
-              userAgentPackageName: 'com.example.velo_toulose',
-              maxZoom: 20,
+              // CARTO basemaps now require an API key; OSM tiles are free
+              // but require attribution (see overlay below the top bar).
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              // OSM may block the default com.example.* identifier.
+              userAgentPackageName: 'com.velotoulouse.app',
+              maxZoom: 19,
             ),
 
             // user location dot
@@ -267,6 +268,29 @@ void _goToSearch() {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+        ),
+
+        // OSM attribution (required by the tile usage policy). Placed under
+        // the top bar because the navbar and bottom sheet cover the bottom.
+        Positioned(
+          top: 0,
+          right: 0,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 58, right: 16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.8),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text(
+                  '© OpenStreetMap contributors',
+                  style: TextStyle(fontSize: 10, color: Colors.black87),
+                ),
               ),
             ),
           ),

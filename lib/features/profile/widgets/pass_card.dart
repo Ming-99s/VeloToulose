@@ -13,8 +13,8 @@ class PassCard extends StatelessWidget {
     switch (pass.type.name) {
       case 'daily':
         return 'Day Pass';
-      case 'weekly':
-        return 'Monthly';
+      case 'monthly':
+        return 'Monthly Pass';
       case 'annual':
         return 'Year Pass';
       default:
