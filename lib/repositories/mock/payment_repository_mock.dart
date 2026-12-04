@@ -7,7 +7,7 @@ class PaymentRepositoryMock implements PaymentRepository {
 
   Box get _box => Hive.box('payments_box');
 
-  @override
+  /// Mock-only: on the backend this happens on the server.
   Future<void> savePayment(Payment payment) async {
     await Future.delayed(const Duration(milliseconds: 300));
     await _box.put(payment.paymentId, PaymentDto.toJson(payment));

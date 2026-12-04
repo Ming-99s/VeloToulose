@@ -21,8 +21,8 @@ class PassDto {
       passId: id,
       userId: json[userIdKey],
       type: PassType.fromString(json[typeKey]),
-      startDate: DateTime.parse(json[startDateKey]),
-      endDate: DateTime.parse(json[endDateKey]),
+      startDate: DateTime.parse(json[startDateKey]).toLocal(),
+      endDate: DateTime.parse(json[endDateKey]).toLocal(),
       price: (json[priceKey] as num).toDouble(),
       isActive: json[isActiveKey],
     );

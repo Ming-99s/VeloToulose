@@ -36,7 +36,7 @@ class RideViewModel extends ChangeNotifier {
       _startTimer();
       await _mapViewModel.loadStations(); //refresh after booking
     } catch (e) {
-      error = e.toString();
+      error = e.toString().replaceAll('Exception: ', '');
     } finally {
       isLoading = false;
       notifyListeners();
@@ -47,6 +47,7 @@ class RideViewModel extends ChangeNotifier {
     if (activeRide == null) return null;
 
     isLoading = true;
+    error = null;
     notifyListeners();
 
     try {
@@ -60,7 +61,7 @@ class RideViewModel extends ChangeNotifier {
       notifyListeners();
       return endedRide;
     } catch (e) {
-      error = e.toString();
+      error = e.toString().replaceAll('Exception: ', '');
       notifyListeners();
       return null;
     } finally {
@@ -70,7 +71,12 @@ class RideViewModel extends ChangeNotifier {
   }
 
   Future<void> checkActiveRide(String userId) async {
-    activeRide = await _repository.getActiveRide(userId);
+    try {
+      activeRide = await _repository.getActiveRide(userId);
+    } catch (e) {
+      error = e.toString();
+      activeRide = null;
+    }
     if (activeRide != null) _startTimer();
     notifyListeners();
   }

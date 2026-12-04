@@ -8,6 +8,8 @@ class RideDto {
   static const String endStationIdKey = 'endStationId';
   static const String startTimeKey = 'startTime';
   static const String endTimeKey = 'endTime';
+  static const String hadPassAtStartKey = 'hadPassAtStart';
+  static const String costKey = 'cost'; // sent by the server only
 
   static Ride fromJson(String id, Map<String, dynamic> json) {
     assert(json[userIdKey] is String);
@@ -22,10 +24,12 @@ class RideDto {
       bikeId: json[bikeIdKey],
       startStationId: json[startStationIdKey],
       endStationId: json[endStationIdKey], // nullable — ride in progress
-      startTime: DateTime.parse(json[startTimeKey]),
+      startTime: DateTime.parse(json[startTimeKey]).toLocal(),
       endTime: json[endTimeKey] != null
-          ? DateTime.parse(json[endTimeKey])
+          ? DateTime.parse(json[endTimeKey]).toLocal()
           : null, // nullable — ride in progress
+      hadPassAtStart: json[hadPassAtStartKey] as bool? ?? false,
+      serverCost: (json[costKey] as num?)?.toDouble(),
     );
   }
 
@@ -38,6 +42,7 @@ class RideDto {
       endStationIdKey: ride.endStationId,
       startTimeKey: ride.startTime.toIso8601String(),
       endTimeKey: ride.endTime?.toIso8601String(),
+      hadPassAtStartKey: ride.hadPassAtStart,
     };
   }
 }

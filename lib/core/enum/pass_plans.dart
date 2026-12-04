@@ -18,10 +18,23 @@ class PassPlan {
     required this.features,
     this.badge,
   });
+
+  /// From `GET /api/passes/plans`.
+  factory PassPlan.fromJson(Map<String, dynamic> json) {
+    return PassPlan(
+      type: PassType.fromString(json['type'] as String),
+      title: json['title'] as String,
+      period: json['period'] as String,
+      price: (json['price'] as num).toDouble(),
+      features: List<String>.from(json['features'] as List),
+      badge: json['badge'] as String?,
+    );
+  }
 }
 
 
-// static list — no repo needed
+// Used only by the offline mock (main_dev.dart). With the backend, plans come
+// from the server: keep these in sync with backend/src/config/pricing.js.
 const List<PassPlan> kPassPlans = [
   PassPlan(
     type: PassType.daily,
@@ -35,7 +48,7 @@ const List<PassPlan> kPassPlans = [
     ],
   ),
   PassPlan(
-    type: PassType.weekly,
+    type: PassType.monthly,
     title: 'Monthly Pass',
     period: '/mo',
     price: 29,

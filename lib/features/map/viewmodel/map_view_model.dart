@@ -33,8 +33,18 @@ class MapViewModel extends ChangeNotifier {
   // Phnom Penh as fallback if location fails
   LatLng fallback = LatLng(11.5564, 104.9282);
 
+  /// Set when the stations could not be loaded (e.g. the backend is not running).
+  String? error;
+
   Future<void> loadStations() async {
-    stations = await stationRepostiory.loadStations();
+    try {
+      stations = await stationRepostiory.loadStations();
+      error = null;
+    } catch (e) {
+      error = e.toString();
+      notifyListeners();
+      return;
+    }
 
     if (selectedStation != null) {
       selectedStation = stations.firstWhere(
@@ -50,12 +60,20 @@ class MapViewModel extends ChangeNotifier {
   }
 
   Future<void> loadBikesByStation(String stationid) async {
-    bikes = await stationRepostiory.loadBikesByStation(stationid);
+    try {
+      bikes = await stationRepostiory.loadBikesByStation(stationid);
+    } catch (e) {
+      error = e.toString();
+    }
     notifyListeners();
   }
 
   Future<void> loadDockByStation(String stationid) async {
-    slots = await stationRepostiory.loadSlotsByStation(stationid);
+    try {
+      slots = await stationRepostiory.loadSlotsByStation(stationid);
+    } catch (e) {
+      error = e.toString();
+    }
     notifyListeners();
   }
 

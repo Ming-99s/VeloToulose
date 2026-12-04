@@ -1,15 +1,36 @@
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:velo_toulose/dtos/slot_dto.dart';
+import 'package:velo_toulose/dtos/station_dto.dart';
 import 'package:velo_toulose/models/bike.dart';
 import 'package:velo_toulose/models/station.dart';
 import 'package:velo_toulose/models/slot.dart';
 import 'package:velo_toulose/repositories/abstract/station_repostiory.dart';
 
+/// Stations are persisted in Hive so bike positions stay consistent with the
+/// rides stored in `rides_box` across app restarts.
 class StationRepositoryMock implements StationRepostiory {
+  static const _boxName = 'stations_box';
+
+  // Always safe since box is opened in main() before this is used
+  Box get _box => Hive.box(_boxName);
+
   late final List<Station> _stations;
-  final List<Bike> _allBikes = []; // ← global bike registry
 
   StationRepositoryMock() {
-    _stations = [
+    if (_box.isEmpty) {
+      // first launch: seed the default stations
+      _stations = _seedStations();
+      for (final station in _stations) {
+        _saveStation(station);
+      }
+    } else {
+      _stations = _loadFromBox();
+    }
+  }
+
+  List<Station> _seedStations() {
+    return [
       Station(
         stationId: '1',
         name: 'Central Station',
@@ -29,15 +50,6 @@ class StationRepositoryMock implements StationRepostiory {
         slots: _buildSlots(stationId: '3', total: 6, occupied: 0),
       ),
     ];
-
-    // build _allBikes from all occupied slots across all stations
-    for (final station in _stations) {
-      for (final slot in station.slots) {
-        if (slot.bikeId != null) {
-          _allBikes.add(Bike(bikeId: slot.bikeId!, slotId: slot.slotId));
-        }
-      }
-    }
   }
 
   List<Slot> _buildSlots({
@@ -56,10 +68,32 @@ class StationRepositoryMock implements StationRepostiory {
     });
   }
 
+  // Slots are stored as a list (not a map) to keep their order.
+  Future<void> _saveStation(Station station) {
+    return _box.put(station.stationId, {
+      ...StationDto.toJson(station),
+      'slots': [
+        for (final slot in station.slots)
+          {'slotId': slot.slotId, ...SlotDto.toJson(slot)},
+      ],
+    });
+  }
+
+  List<Station> _loadFromBox() {
+    return _box.keys.map((key) {
+      final map = Map<String, dynamic>.from(_box.get(key) as Map);
+      final slots = (map['slots'] as List).map((raw) {
+        final slotMap = Map<String, dynamic>.from(raw as Map);
+        return SlotDto.fromJson(slotMap['slotId'] as String, slotMap);
+      }).toList();
+      return StationDto.fromJson(key as String, map, slots);
+    }).toList();
+  }
+
   Station _getStation(String stationId) =>
       _stations.firstWhere((s) => s.stationId == stationId);
 
-  @override
+  /// Mock-only: on the backend this happens on the server.
   Future<void> removeBikeFromStation(String stationId, String bikeId) async {
     final station = _getStation(stationId);
     final idx = _stations.indexOf(station);
@@ -73,34 +107,26 @@ class StationRepositoryMock implements StationRepostiory {
     }).toList();
 
     _stations[idx] = station.copyWith(slots: updatedSlots);
-
-    // remove bike from global registry
-    _allBikes.removeWhere((b) => b.bikeId == bikeId);
+    await _saveStation(_stations[idx]);
   }
 
-  @override
+  /// Mock-only: on the backend this happens on the server.
   Future<void> addBikeToStation(String stationId, String bikeId) async {
     final station = _getStation(stationId);
     final idx = _stations.indexOf(station);
     bool placed = false;
-    String? placedSlotId;
 
     // occupy first free slot
     final updatedSlots = station.slots.map((slot) {
       if (!placed && slot.isEmpty) {
         placed = true;
-        placedSlotId = slot.slotId;
         return slot.copyWith(bikeId: bikeId);
       }
       return slot;
     }).toList();
 
     _stations[idx] = station.copyWith(slots: updatedSlots);
-
-    // add bike to global registry linked to its new slot
-    if (placedSlotId != null) {
-      _allBikes.add(Bike(bikeId: bikeId, slotId: placedSlotId!));
-    }
+    await _saveStation(_stations[idx]);
   }
 
   @override
@@ -112,11 +138,11 @@ class StationRepositoryMock implements StationRepostiory {
   @override
   Future<List<Bike>> loadBikesByStation(String stationId) async {
     await Future.delayed(const Duration(milliseconds: 200));
-    // return only bikes whose slotId belongs to this station
-    final stationSlotIds = _getStation(
-      stationId,
-    ).slots.map((s) => s.slotId).toSet();
-    return _allBikes.where((b) => stationSlotIds.contains(b.slotId)).toList();
+    // bikes are derived from occupied slots — no separate registry to sync
+    return _getStation(stationId).slots
+        .where((s) => s.isOccupied)
+        .map((s) => Bike(bikeId: s.bikeId!, slotId: s.slotId))
+        .toList();
   }
 
   @override

@@ -4,6 +4,7 @@ import 'package:velo_toulose/core/constant/app_color.dart';
 import 'package:velo_toulose/core/constant/app_text_style.dart';
 import 'package:velo_toulose/core/enum/notification_type.dart';
 import 'package:velo_toulose/features/auth/viewmodel/auth_view_model.dart';
+import 'package:velo_toulose/features/booking/viewmodel/user_pass_viewmodel.dart';
 import 'package:velo_toulose/features/notification/view/payment_summary.dart';
 import 'package:velo_toulose/features/notification/view/ride_summary.dart';
 import 'package:velo_toulose/features/notification/viewmodel/notification_view_model.dart';
@@ -80,13 +81,8 @@ class NotificationScreen extends StatelessWidget {
         if (!context.mounted) return;
         if (ride == null) return;
 
-        final payment = await vm.getPaymentForNotification(
-          notification.notificationId,
-        );
-        if (!context.mounted) return;
-
-        final hasPass = payment?.passId != null;
-        final plan = payment?.type.name ?? '';
+        final hasPass = ride.hadPassAtStart; // decided by the server at ride start
+        final plan = context.read<UserPassViewModel>().currentPlanName ?? 'Pass';
 
         Navigator.push(
           context,
@@ -105,13 +101,8 @@ class NotificationScreen extends StatelessWidget {
         if (!context.mounted) return;
         if (ride == null) return;
 
-        final payment = await vm.getPaymentForNotification(
-          notification.notificationId,
-        );
-        if (!context.mounted) return;
-
-        final hasPass = payment?.passId != null;
-        final plan = payment?.type.name ?? '';
+        final hasPass = ride.hadPassAtStart; // decided by the server at ride start
+        final plan = context.read<UserPassViewModel>().currentPlanName ?? 'Pass';
 
         Navigator.push(
           context,

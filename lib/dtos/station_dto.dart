@@ -32,6 +32,7 @@ class StationDto {
   static Map<String, dynamic> toJson(Station station) {
     return {
       nameKey: station.name,
+      capacityKey: station.slots.length,
       locationKey: {
         'lat': station.location.latitude,
         'lng': station.location.longitude,

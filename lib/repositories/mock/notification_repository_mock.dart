@@ -20,7 +20,7 @@ class NotificationRepositoryMock implements NotificationRepository {
         .toList();
   }
 
-  @override
+  /// Mock-only: on the backend this happens on the server.
   Future<void> saveNotification(AppNotification notification) async {
     await Future.delayed(const Duration(milliseconds: 100));
     await _box.put(

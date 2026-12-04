@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:velo_toulose/core/constant/app_color.dart';
 import 'package:velo_toulose/core/constant/app_text_style.dart';
-import 'package:velo_toulose/core/enum/payment_type.dart';
-import 'package:velo_toulose/core/utils/id_generator.dart';
 import 'package:velo_toulose/features/auth/viewmodel/auth_view_model.dart';
-import 'package:velo_toulose/features/booking/viewmodel/user_pass_viewmodel.dart';
 import 'package:velo_toulose/features/map/utils/distance_format.dart';
 import 'package:velo_toulose/features/map/viewmodel/map_view_model.dart';
 import 'package:velo_toulose/features/map/widgets/bike_tile.dart';
@@ -14,9 +11,7 @@ import 'package:velo_toulose/features/notification/viewmodel/notification_view_m
 import 'package:velo_toulose/features/ride/viewmodel/ride_view_model.dart';
 import 'package:velo_toulose/features/booking/view/payment_method_screen.dart';
 import 'package:velo_toulose/models/bike.dart';
-import 'package:velo_toulose/models/payment.dart';
 import 'package:velo_toulose/models/station.dart';
-import 'package:velo_toulose/repositories/abstract/payment_repository.dart';
 
 class BottomSheetWidget extends StatelessWidget {
   const BottomSheetWidget({
@@ -31,38 +26,20 @@ class BottomSheetWidget extends StatelessWidget {
   final ScrollController scrollController;
 
   Future<void> _endRide(BuildContext context) async {
-    final endedRide = await context.read<RideViewModel>().endRide(
-      station.stationId,
-    );
-    if (endedRide == null || !context.mounted) return;
-
-    final auth = context.read<AuthViewModel>();
-    final hasPass = context.read<UserPassViewModel>().hasActivePass;
-    final payRepo = context.read<PaymentRepository>();
-    
-    final userId = auth.currentUser!.userId;
-
-    // Charge overtime if applicable and no pass
-    if (!hasPass && endedRide.isOvertime()) {
-      final overtimeCost = endedRide.calculateCost(hasPass: false) - 2.50;
-      await payRepo.savePayment(
-        Payment(
-          paymentId: IdGenerator.payment(),
-          userId: userId,
-          type: PaymentType.overtimeFee,
-          amount: overtimeCost,
-          createdAt: DateTime.now(),
-          rideId: endedRide.rideId,
-        ),
+    final rideVm = context.read<RideViewModel>();
+    // The server returns the bike, charges any overtime and writes the receipt.
+    final endedRide = await rideVm.endRide(station.stationId);
+    if (!context.mounted) return;
+    if (endedRide == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(rideVm.error ?? 'Could not return the bike')),
       );
+      return;
     }
 
+    final userId = context.read<AuthViewModel>().currentUser!.userId;
+    await context.read<NotificationViewModel>().loadNotifications(userId);
     if (!context.mounted) return;
-
-    context.read<NotificationViewModel>().addRideReceipt(
-      endedRide,
-      hasPass: hasPass,
-    );
 
     // Reload this station's bikes and docks after return
     await context.read<MapViewModel>().loadBikesByStation(station.stationId);
